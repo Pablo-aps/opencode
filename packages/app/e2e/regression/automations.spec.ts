@@ -4,6 +4,36 @@ import { project, provider, REMOTE_SERVER, seed, SERVER, sessionHref } from "../
 import { mockServers } from "../utils/mock-server"
 import { mockWorkspace } from "../utils/workspace"
 
+test("keeps the cron expression when the last interval crosses an hour unevenly", async ({ page }) => {
+  const directory = "C:/OpenCode/Schedule"
+
+  const base = {
+    projectID: "proj_schedule",
+    directory,
+    tz: "UTC",
+    status: "active",
+    runCount: 0,
+    time: { created: 1, updated: 1 },
+    action: { type: "prompt", prompt: "Summarize the test notes.", to: { session: "ses_schedule" } },
+  } as const
+
+  await mockWorkspace(page, {
+    name: "Schedule",
+    directory,
+    commands: [{ name: "automation" }],
+    automations: [
+      { ...base, id: "aut_partial", name: "Three slots", trigger: { type: "cron", cron: "0,15,30 * * * *" } },
+      { ...base, id: "aut_regular", name: "Four slots", trigger: { type: "cron", cron: "0,15,30,45 * * * *" } },
+    ],
+  })
+
+  await page.goto("/automations")
+  await expect(page.getByRole("button", { name: /Three slots/ })).toContainText("0,15,30 * * * *")
+  await expect(page.getByRole("button", { name: /Four slots/ })).toContainText("Every 15 minutes")
+  await page.getByRole("button", { name: /Three slots/ }).click()
+  await expect(page.getByRole("article")).toContainText("0,15,30 * * * *")
+})
+
 test("inspects event and timer automations and manages the selected row", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
   const directory = "C:/OpenCode/Atlas"

@@ -97,7 +97,7 @@ function describeCron(cron: string, language: Language) {
 
   const step = minutes[1]! - minutes[0]!
 
-  if (minutes[0] === 0 && 60 % step === 0 && minutes.every((minute, index) => minute === index * step))
+  if (minutes[0] === 0 && minutes.length * step === 60 && minutes.every((minute, index) => minute === index * step))
     return language.t("automations.trigger.minutes", { count: step })
 }
 
